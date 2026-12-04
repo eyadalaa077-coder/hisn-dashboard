@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hisn / HOXERVR — لوحة التحكم الحقيقية</title>
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --panel: #141925;
+      --panel-2: #1b2232;
+      --border: #2a3348;
+      --text: #f3f6fc;
+      --muted: #9aa6be;
+      --accent: #5865f2;
+      --accent-2: #2ecc71;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .badge { background: rgba(88,101,242,0.18); color: #9ea8ff; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 10px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-success { background: var(--accent-2); color: #07190f; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .login-box { text-align: center; padding: 48px 20px; max-width: 540px; margin: 48px auto; }
+    .guilds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+    .guild-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .guild-info { display: flex; align-items: center; gap: 10px; }
+    .guild-icon { width: 42px; height: 42px; border-radius: 50%; background: #263047; object-fit: cover; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 13px; color: var(--muted); }
+    select, input[type="number"], input[type="text"] {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px; outline: none;
+    }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel-2); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px;
+    }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .user-chip { display: flex; align-items: center; gap: 10px; }
+    .user-chip img { width: 34px; height: 34px; border-radius: 50%; }
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; background: var(--accent-2); color: #06180d;
+      padding: 12px 18px; border-radius: 10px; font-weight: 700; display: none; z-index: 50;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span>🛡️ Hisn / HOXERVR</span>
+      <span class="badge">Dashboard Live</span>
+    </div>
+    <div id="authControls">
+      <a class="btn" href="/auth/login">تسجيل الدخول عبر Discord</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="loginView" class="card login-box">
+      <h2>سجّل دخولك بحساب Discord للتحكم في سيرفرك</h2>
+      <p style="color: var(--muted); line-height: 1.7;">
+        بعد تسجيل الدخول ستظهر السيرفرات التي تملك فيها صلاحية الإدارة لتختار السيرفر وتضبط نظام التحقق التفاعلي، الأذكار، الحماية، المتجر، والترحيب مباشرة.
+      </p>
+      <a class="btn" href="/auth/login">🔐 دخول بحساب Discord</a>
+    </div>
+
+    <div id="guildsView" class="card hidden">
+      <h3 style="margin-top: 0;">اختر السيرفر المراد إدارته</h3>
+      <div id="guildsList" class="guilds-grid"></div>
+    </div>
+
+    <div id="editorView" class="hidden">
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <button class="btn btn-ghost" onclick="backToGuilds()">← تغيير السيرفر</button>
+          <strong id="activeGuildTitle" style="margin-right: 10px; font-size: 18px;"></strong>
+        </div>
+        <button class="btn btn-success" onclick="saveSettings()">💾 حفظ وتطبيق على البوت</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="verify" onclick="switchTab('verify')">🔐 التحقق التفاعلي</button>
+        <button class="tab-btn" data-tab="azkar" onclick="switchTab('azkar')">📿 الأذكار والقرآن</button>
+        <button class="tab-btn" data-tab="security" onclick="switchTab('security')">🛡️ الحماية</button>
+        <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 المتجر والرصيد</button>
+        <button class="tab-btn" data-tab="general" onclick="switchTab('general')">⚙️ الترحيب واللغة</button>
+      </div>
+
+      <div id="tab-verify" class="card tab-panel">
+        <h3>إعدادات التحقق التفاعلي (كود ديناميكي + Modal + تسليم تلقائي للرتبة)</h3>
+        <div class="grid-2">
+          <div class="switch-row">
+            <span>تفعيل نظام التحقق</span>
+            <input type="checkbox" id="v_enabled" />
+          </div>
+          <div class="field">
+            <label>روم التحقق (#verify)</label>
+            <select id="v_channel_id"></select>
+          </div>
+          <div class="field">
+            <label>رتبة التقييد (Unverified)</label>
+            <select id="v_role_id"></select>
+          </div>
+          <div class="field">
+            <label>الرتبة الممنوحة تلقائياً بعد التحقق (Verified)</label>
+            <select id="v_verified_role_id"></select>
+          </div>
+          <div class="field">
+            <label>الحد الأدنى لعمر الحساب (بالأيام)</label>
+            <input type="number" id="v_min_age_days" min="0" max="365" />
+          </div>
+          <div class="field">
+            <label>روم لوج التحقق</label>
+            <select id="v_log_channel_id"></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-azkar" class="card tab-panel hidden">
+        <h3>إعدادات الأذكار والقرآن</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label>روم الأذكار</label>
+            <select id="azkar_channel"></select>
+          </div>
+          <div class="field">
+            <label>الفاصل الزمني للأذكار (بالدقائق)</label>
+            <input type="number" id="azkar_interval_minutes" min="5" max="1440" />
+          </div>
+          <div class="switch-row">
+            <span>منشن @everyone مع الأذكار</span>
+            <input type="checkbox" id="azkar_mention_everyone" />
+          </div>
+          <div class="switch-row">
+            <span>إرسال الأذكار بالخاص</span>
+            <input type="checkbox" id="azkar_dm_users" />
+          </div>
+          <div class="field">
+            <label>روم القرآن</label>
+            <select id="quran_channel"></select>
+          </div>
+          <div class="switch-row">
+            <span>إيقاف جدول القرآن مؤقتاً</span>
+            <input type="checkbox" id="quran_paused" />
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-security" class="card tab-panel hidden">
+        <h3>أنظمة الحماية وكشف الريد</h3>
+        <div class="grid-2" style="margin-bottom: 14px;">
+          <div class="field">
+            <label>حد الريد (عدد الدخول)</label>
+            <input type="number" id="raid_threshold" min="2" max="50" />
+          </div>
+          <div class="field">
+            <label>النافذة الزمنية للريد (بالثواني)</label>
+            <input type="number" id="raid_window" min="3" max="120" />
+          </div>
+        </div>
+        <div id="featuresGrid" class="features-grid"></div>
+      </div>
+
+      <div id="tab-shop" class="card tab-panel hidden">
+        <h3>إعدادات المتجر والعملة</h3>
+        <div class="grid-2">
+          <div class="switch-row">
+            <span>تفعيل المتجر</span>
+            <input type="checkbox" id="shop_enabled" />
+          </div>
+          <div class="field">
+            <label>اسم العملة</label>
+            <input type="text" id="shop_currency_name" />
+          </div>
+          <div class="field">
+            <label>رمز العملة</label>
+            <input type="text" id="shop_currency_symbol" />
+          </div>
+          <div class="field">
+            <label>سعر الوحدة بكريدت ProBot</label>
+            <input type="number" id="shop_rate" step="0.01" min="0.01" />
+          </div>
+          <div class="field">
+            <label>ID مستلم كريدت ProBot</label>
+            <input type="text" id="shop_receiver_id" />
+          </div>
+          <div class="field">
+            <label>روم لوج المتجر</label>
+            <select id="shop_log_channel_id"></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-general" class="card tab-panel hidden">
+        <h3>الترحيب ولغة البوت</h3>
+        <div class="grid-2">
+          <div class="switch-row">
+            <span>تفعيل رسائل الترحيب</span>
+            <input type="checkbox" id="welcome_enabled" />
+          </div>
+          <div class="field">
+            <label>روم الترحيب</label>
+            <select id="welcome_channel"></select>
+          </div>
+          <div class="field">
+            <label>لغة ردود البوت للأعضاء</label>
+            <select id="lang">
+              <option value="ar">العربية (ar)</option>
+              <option value="en">English (en)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">تم حفظ الإعدادات وتطبيقها على البوت ✅</div>
+
+  <script>
+    const FEATURE_LABELS = {
+      mass_mention: "منشن جماعي", anti_link: "منع الروابط", anti_phishing: "حماية الفيشنج",
+      anti_invite: "منع الدعوات", anti_spam: "منع السبام", bad_words: "الكلمات الممنوعة",
+      advertisement: "منع الإعلانات", anti_nuke: "مكافحة النوك", channel_delete: "حذف الرومات",
+      channel_create: "إنشاء الرومات", role_delete: "حذف الرتب", role_give: "منح الرتب",
+      anti_permission: "تعديل الصلاحيات", anti_bot: "إضافة البوتات", anti_webhook: "الويب هوك",
+      mass_ban: "حظر جماعي", mass_kick: "طرد جماعي", mass_timeout: "تايم أوت جماعي",
+      server_settings: "إعدادات السيرفر", server_edit: "تعديل السيرفر", vanity: "رابط السيرفر",
+      backup: "النسخ الاحتياطي", anti_raid: "كشف الريد"
+    };
+
+    let sessionData = null;
+    let currentGuildId = null;
+    let currentSettings = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3000);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+    }
+
+    function fillSelect(el, items, selectedVal, emptyLabel = "-- غير محدد --") {
+      el.innerHTML = `<option value="">${emptyLabel}</option>` + items.map(it =>
+        `<option value="${it.id}" ${String(it.id) === String(selectedVal || "") ? "selected" : ""}>${it.name}</option>`
+      ).join("");
+    }
+
+    async function init() {
+      const res = await fetch("/api/session");
+      sessionData = await res.json();
+      if (!sessionData.authenticated) {
+        document.getElementById("loginView").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("authControls").innerHTML = `
+        <div class="user-chip">
+          <img src="${sessionData.user.avatar}" alt="avatar" />
+          <span>${sessionData.user.username}</span>
+          <button class="btn btn-ghost" onclick="logout()">خروج</button>
+        </div>
+      `;
+      renderGuilds();
+    }
+
+    async function logout() {
+      await fetch("/auth/logout", { method: "POST" });
+      location.reload();
+    }
+
+    function renderGuilds() {
+      document.getElementById("guildsView").classList.remove("hidden");
+      document.getElementById("editorView").classList.add("hidden");
+      const list = document.getElementById("guildsList");
+      if (!sessionData.guilds.length) {
+        list.innerHTML = "<p>لا توجد سيرفرات تملك فيها صلاحية الإدارة.</p>";
+        return;
+      }
+      list.innerHTML = sessionData.guilds.map(g => {
+        const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${sessionData.clientId}&permissions=8&scope=bot%20applications.commands&guild_id=${g.id}`;
+        const actionBtn = g.botJoined
+          ? `<button class="btn" onclick="openGuild('${g.id}', '${g.name.replace(/'/g, "")}')">إدارة</button>`
+          : `<a class="btn btn-ghost" target="_blank" href="${inviteUrl}">إضافة البوت</a>`;
+        return `
+          <div class="guild-card">
+            <div class="guild-info">
+              ${g.icon ? `<img class="guild-icon" src="${g.icon}" />` : `<div class="guild-icon"></div>`}
+              <div>
+                <div style="font-weight:700;">${g.name}</div>
+                <small style="color:${g.botJoined ? "#2ecc71" : "#f59e0b"}">${g.botJoined ? "البوت موجود" : "البوت غير مضاف"}</small>
+              </div>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function backToGuilds() {
+      currentGuildId = null;
+      renderGuilds();
+    }
+
+    async function openGuild(guildId, guildName) {
+      currentGuildId = guildId;
+      document.getElementById("activeGuildTitle").textContent = guildName;
+      const res = await fetch(`/api/guilds/${guildId}`);
+      const data = await res.json();
+      currentSettings = data.settings;
+
+      const chItems = (data.channels || []).map(c => ({ id: c.id, name: `#${c.name}` }));
+      const roleItems = (data.roles || []).map(r => ({ id: r.id, name: `@${r.name}` }));
+
+      fillSelect(document.getElementById("v_channel_id"), chItems, currentSettings.verify.channel_id);
+      fillSelect(document.getElementById("v_role_id"), roleItems, currentSettings.verify.role_id);
+      fillSelect(document.getElementById("v_verified_role_id"), roleItems, currentSettings.verify.verified_role_id);
+      fillSelect(document.getElementById("v_log_channel_id"), chItems, currentSettings.verify.log_channel_id);
+      fillSelect(document.getElementById("azkar_channel"), chItems, currentSettings.azkar_channel);
+      fillSelect(document.getElementById("quran_channel"), chItems, currentSettings.quran_channel);
+      fillSelect(document.getElementById("shop_log_channel_id"), chItems, currentSettings.shop.log_channel_id);
+      fillSelect(document.getElementById("welcome_channel"), chItems, currentSettings.welcome_channel);
+
+      document.getElementById("v_enabled").checked = Boolean(currentSettings.verify.enabled);
+      document.getElementById("v_min_age_days").value = currentSettings.verify.min_age_days || 0;
+
+      document.getElementById("azkar_interval_minutes").value = currentSettings.azkar_interval_minutes || 60;
+      document.getElementById("azkar_mention_everyone").checked = Boolean(currentSettings.azkar_mention_everyone);
+      document.getElementById("azkar_dm_users").checked = Boolean(currentSettings.azkar_dm_users);
+      document.getElementById("quran_paused").checked = Boolean(currentSettings.quran_paused);
+
+      document.getElementById("raid_threshold").value = currentSettings.raid.threshold || 6;
+      document.getElementById("raid_window").value = currentSettings.raid.window || 10;
+
+      const fg = document.getElementById("featuresGrid");
+      fg.innerHTML = Object.entries(FEATURE_LABELS).map(([key, label]) => `
+        <div class="switch-row">
+          <span>${label}</span>
+          <input type="checkbox" data-feat="${key}" ${currentSettings.features[key] !== false ? "checked" : ""} />
+        </div>
+      `).join("");
+
+      document.getElementById("shop_enabled").checked = Boolean(currentSettings.shop.enabled);
+      document.getElementById("shop_currency_name").value = currentSettings.shop.currency_name || "Hisn Coin";
+      document.getElementById("shop_currency_symbol").value = currentSettings.shop.currency_symbol || "🛡️";
+      document.getElementById("shop_rate").value = currentSettings.shop.rate || 1;
+      document.getElementById("shop_receiver_id").value = currentSettings.shop.receiver_id || "";
+
+      document.getElementById("welcome_enabled").checked = Boolean(currentSettings.welcome_enabled);
+      document.getElementById("lang").value = currentSettings.lang || "ar";
+
+      document.getElementById("guildsView").classList.add("hidden");
+      document.getElementById("editorView").classList.remove("hidden");
+    }
+
+    async function saveSettings() {
+      if (!currentGuildId) return;
+      const features = {};
+      document.querySelectorAll("#featuresGrid input[type='checkbox']").forEach(cb => {
+        features[cb.dataset.feat] = cb.checked;
+      });
+
+      const payload = {
+        lang: document.getElementById("lang").value,
+        welcome_enabled: document.getElementById("welcome_enabled").checked,
+        welcome_channel: document.getElementById("welcome_channel").value || null,
+        azkar_channel: document.getElementById("azkar_channel").value || null,
+        azkar_interval_minutes: Number(document.getElementById("azkar_interval_minutes").value || 60),
+        azkar_mention_everyone: document.getElementById("azkar_mention_everyone").checked,
+        azkar_dm_users: document.getElementById("azkar_dm_users").checked,
+        quran_channel: document.getElementById("quran_channel").value || null,
+        quran_paused: document.getElementById("quran_paused").checked,
+        raid: {
+          threshold: Number(document.getElementById("raid_threshold").value || 6),
+          window: Number(document.getElementById("raid_window").value || 10),
+        },
+        features,
+        verify: {
+          enabled: document.getElementById("v_enabled").checked,
+          channel_id: document.getElementById("v_channel_id").value || null,
+          role_id: document.getElementById("v_role_id").value || null,
+          verified_role_id: document.getElementById("v_verified_role_id").value || null,
+          min_age_days: Number(document.getElementById("v_min_age_days").value || 0),
+          log_channel_id: document.getElementById("v_log_channel_id").value || null,
+        },
+        shop: {
+          enabled: document.getElementById("shop_enabled").checked,
+          currency_name: document.getElementById("shop_currency_name").value,
+          currency_symbol: document.getElementById("shop_currency_symbol").value,
+          rate: Number(document.getElementById("shop_rate").value || 1),
+          receiver_id: document.getElementById("shop_receiver_id").value || null,
+          log_channel_id: document.getElementById("shop_log_channel_id").value || null,
+        },
+      };
+
+      const res = await fetch(`/api/guilds/${currentGuildId}/settings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        currentSettings = out.settings;
+        showToast("تم حفظ الإعدادات وتطبيقها على البوت ✅");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
